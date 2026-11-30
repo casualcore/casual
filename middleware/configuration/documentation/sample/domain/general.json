@@ -61,9 +61,9 @@
                 "note": "group that logically groups 'common' stuff"
             },
             {
+                "enabled": true,
                 "name": "customer-group",
                 "note": "group that logically groups 'customer' stuff",
-                "enabled": true,
                 "resources": [
                     "customer-db"
                 ],
@@ -72,9 +72,9 @@
                 ]
             },
             {
+                "enabled": false,
                 "name": "sales-group",
                 "note": "group that logically groups 'customer' stuff",
-                "enabled": false,
                 "resources": [
                     "sales-db",
                     "event-queue"

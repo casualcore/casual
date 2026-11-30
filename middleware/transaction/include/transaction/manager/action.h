@@ -29,6 +29,10 @@ namespace casual
          std::vector< admin::model::resource::Proxy> instances( State& state, std::vector< admin::model::scale::resource::proxy::Instances> instances);
 
       } // resource::proxy
+
+      //! recover transactions that is known by the manager @returns the transactions that could be recovered
+      auto recover( State& state, std::vector< common::transaction::global::ID> gtrids, admin::model::recover::Directive directive) -> std::vector< common::transaction::global::ID>;
+
    } // transaction::manager::action
 } // casual
 

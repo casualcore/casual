@@ -5,6 +5,7 @@
 //!
 
 #include "transaction/manager/admin/server.h"
+#include "transaction/manager/admin/model.h"
 #include "transaction/manager/admin/transform.h"
 #include "transaction/manager/state.h"
 #include "transaction/manager/action.h"
@@ -51,6 +52,25 @@ namespace casual
                         };
                      }
                   } // scale::resource::proxy
+
+                  auto recover( manager::State& state)
+                  {
+                     return [&state]( casual::manager::service::invoke::Parameter&& parameter)
+                     {
+                        auto protocol = casual::manager::service::protocol::deduce( std::move( parameter));
+
+                        auto gtrids = protocol.extract< std::vector< common::transaction::global::ID>>( "gtrids");
+                        auto directive = protocol.extract< admin::model::recover::Directive>("directive");
+
+                        return casual::manager::service::protocol::dispatch( 
+                           std::move( protocol), 
+                           &action::recover, 
+                           state, 
+                           std::move( gtrids), 
+                           directive);
+                     };
+               }
+
                } // <unnamed>
             } // local
 
@@ -69,8 +89,12 @@ namespace casual
                         .function = local::scale::resource::proxy::instances( state),
                         .visibility = common::service::visibility::Type::undiscoverable,
                         .category = std::string{ common::service::category::admin}
-                     }
-                     ,
+                     },
+                     casual::manager::sequential::Service{ .name = std::string{ service::name::recover},
+                        .function =local::recover( state),
+                        .visibility = common::service::visibility::Type::undiscoverable,
+                        .category = std::string{ common::service::category::admin}
+                     },
                      // deprecated
                      casual::manager::sequential::Service{
                         .name = ".casual/transaction/scale/instances",

@@ -203,6 +203,18 @@ domain:
                });
             }
 
+            auto verify_TM_empty_state()
+            {
+               auto state = unittest::state();
+
+               EXPECT_TRUE( state.transactions.empty());
+               EXPECT_TRUE( state.pending.requests.empty());
+               EXPECT_TRUE( state.pending.disassociate.empty());
+               EXPECT_TRUE( state.pending.persistent.replies.empty());
+               EXPECT_TRUE( state.pending.persistent.requests.empty());
+               EXPECT_TRUE( state.stale.empty());
+            }
+
          } // <unnamed>
       } // local
 
@@ -2234,7 +2246,71 @@ domain:
             auto state = unittest::state();
             EXPECT_TRUE( state.pending.disassociate.empty());
          }
+      }
+
+
+      TEST( transaction_manager, recover_commit_two_resources__prepare_fails__expect_rollback)
+      {
+         common::unittest::Trace trace;
+
+         auto a = local::domain( R"(
+domain:
+   name: A
+)");
          
+         static auto involve_resource = []( auto& resource, auto& trid)
+         {
+            common::message::transaction::resource::external::Involved message{ resource.handle()};
+            message.trid = trid;
+            local::send::tm( message);
+         };
+
+         const auto trid = common::transaction::id::create();
+
+         std::array resources = { local::involved::Process{}, local::involved::Process{}};
+
+         for( auto& resource : resources)
+            involve_resource( resource, trid);
+
+         // begin to recover the transaction
+         {
+            auto recovered = unittest::recover( trid, manager::admin::model::recover::Directive::commit);
+            EXPECT_TRUE( recovered.at( 0) == trid.global());
+         }
+
+         // resource reply to prepare request
+         {
+            static auto handle_prepare_request = []( auto& resource, common::code::xa code)
+            {
+               auto request = common::communication::device::receive< common::message::transaction::resource::prepare::Request>( resource.device);
+               auto reply = common::message::reverse::type( request);
+               reply.resource = request.resource;
+               reply.state = code;
+               reply.trid = request.trid;
+               common::communication::device::blocking::send( request.process.ipc, reply);
+            };
+
+            handle_prepare_request( resources.at( 0), common::code::xa::ok);
+            handle_prepare_request( resources.at( 1), common::code::xa::resource_fail);
+         }
+
+         // expect rollback request to be sent to the resources
+         {
+            auto handle_rollback_request = []( auto& resource)
+            {
+               auto request = common::communication::device::receive< common::message::transaction::resource::rollback::Request>( resource.device);
+               auto reply = common::message::reverse::type( request);
+               reply.resource = request.resource;
+               reply.trid = request.trid;
+               reply.state = common::code::xa::ok;
+               common::communication::device::blocking::send( request.process.ipc, reply);
+            };
+
+            std::ranges::for_each( resources, handle_rollback_request);
+         }
+
+         local::verify_TM_empty_state();
+
       }
    
    } // transaction

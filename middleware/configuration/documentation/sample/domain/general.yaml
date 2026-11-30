@@ -37,16 +37,16 @@ domain:
   groups:
     - name: "common-group"
       note: "group that logically groups 'common' stuff"
-    - name: "customer-group"
+    - enabled: true
+      name: "customer-group"
       note: "group that logically groups 'customer' stuff"
-      enabled: true
       resources:
         - "customer-db"
       dependencies:
         - "common-group"
-    - name: "sales-group"
+    - enabled: false
+      name: "sales-group"
       note: "group that logically groups 'customer' stuff"
-      enabled: false
       resources:
         - "sales-db"
         - "event-queue"

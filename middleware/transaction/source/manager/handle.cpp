@@ -417,8 +417,11 @@ namespace casual
                         if constexpr( concepts::any_of< Reply, common::message::transaction::commit::Reply>)
                            reply.stage = decltype( reply.stage)::commit;
 
-                        common::log::debug( "reply: ", reply);   
-                        state.multiplex.send( destination.process.ipc, reply);
+                        common::log::debug( "reply: ", reply);
+
+                        // we could have instigated the commit ourselves, if so, discard the reply.
+                        if( destination.process != common::process::handle())
+                           state.multiplex.send( destination.process.ipc, reply);
 
                         remove::transaction( state, origin.global());
                      });
@@ -437,8 +440,8 @@ namespace casual
                      }
                      else
                      {
-                        // We only start rollbacks our selves.
-                        CASUAL_ASSERT( ( concepts::any_of< Reply, common::message::transaction::rollback::Reply>));
+                        // We only start rollbacks or commits our selves.
+                        CASUAL_ASSERT( ( concepts::any_of< Reply, common::message::transaction::rollback::Reply, common::message::transaction::commit::Reply>));
 
                         if constexpr( concepts::any_of< Reply, common::message::transaction::rollback::Reply>)
                         {
@@ -459,6 +462,13 @@ namespace casual
                            {
                               common::log::error( common::code::tx::fail, reply.state, " internal rollback failed for trid: ", origin);
                            }
+                        }
+                        else if constexpr( concepts::any_of< Reply, common::message::transaction::commit::Reply>)
+                        {
+                           // we've started a commit our self. This could only happen by a user recovery.
+                           // Hence, this is a no-op for us.
+                           common::log::debug( "recovery commit failed for trid: ", origin);
+                          
                         }
                      }
                   }
@@ -1316,6 +1326,8 @@ namespace casual
 
             } // event::process
 
+
+
             namespace event::ipc
             {
                auto destroyed( State& state)
@@ -1549,7 +1561,6 @@ namespace casual
          }
             
       } // persist
-
 
       dispatch_type handlers( State& state)
       {

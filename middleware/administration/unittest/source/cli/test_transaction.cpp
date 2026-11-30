@@ -17,8 +17,11 @@
 #include "gateway/unittest/utility.h"
 
 #include "transaction/context.h"
+#include "transaction/unittest/utility.h"
 
 #include "service/unittest/utility.h"
+
+#include "common/communication/instance.h"
 
 #include "casual/tx.h"
 #include "casual/xatmi.h"
@@ -83,6 +86,12 @@ domain:
 
                   return string::split( capture.standard.out, '\n');
                };
+
+
+               auto send_to_tm( auto&& message)
+               {
+                  return common::communication::device::blocking::send( common::communication::instance::outbound::transaction::manager::device(), message);
+               }
 
             } // cli
          } // <unnamed>
@@ -219,6 +228,8 @@ d34f921bcf8f43c486284bcc15d66439  3              -  involved  2025-08-12T12:47:2
 
       TEST( cli_transaction, extended_help)
       {
+         common::unittest::Trace trace;
+
          auto a = local::cli::domain();
 
          {
@@ -249,6 +260,8 @@ d34f921bcf8f43c486284bcc15d66439  3              -  involved  2025-08-12T12:47:2
 
       TEST( cli_transaction, pending_resource_proxies)
       {
+         common::unittest::Trace trace;
+
          auto a = local::cli::domain( R"(
 system:
    resources:
@@ -324,6 +337,8 @@ example-resource-server  L-1  rm-mockup  --sleep-commit 20ms  -           0     
 
       TEST( cli_transaction, list_resource_instances)
       {
+         common::unittest::Trace trace;
+
          auto b = local::cli::domain( R"(
 domain: 
    name: domain-B
@@ -398,6 +413,121 @@ E-5  outbound                 external  69757  81603fe1d1db4653813110841a5fe7be 
          // should be the same with default flag (all)
          check_rows( local::cli::execute_get_lines( R"(casual --header false --color false transaction --list-resource-instances)"));
 
+      }
+
+      namespace local
+      {
+         namespace
+         {
+            // sends involve message to TM
+            auto involve( common::process::Handle process, const common::transaction::ID& trid)
+            {
+               auto message = common::message::transaction::resource::external::Involved{ process};
+               message.trid = trid;
+               local::cli::send_to_tm( message);
+            }
+            
+         } // <unnamed>
+      } // local
+
+      TEST( cli_transaction, recover_rollback)
+      {
+         common::unittest::Trace trace;
+         
+         auto a = local::cli::domain( R"(
+domain: 
+   name: A
+  
+)");
+         
+         auto trid = common::transaction::id::create();
+         auto not_involved_trid = common::transaction::id::create();
+         
+         auto resource = common::unittest::Instance{};
+
+         local::involve( resource.handle(), trid);
+
+         // verify that the transaction is involved with our resource
+         {
+            auto state = casual::transaction::unittest::state();
+            ASSERT_TRUE( state.transactions.size() == 1);
+            EXPECT_TRUE( state.transactions.front().global.id == common::string::compose( trid.global()));
+         }
+
+         {
+            auto command = common::string::compose( "casual --header false --color false transaction --recover --rollback ", trid.global(), " ", not_involved_trid.global());
+            auto lines = local::cli::execute_get_lines( command);
+            // only the involved, known, transaction should be listed
+            ASSERT_TRUE( lines.size() == 1);
+            EXPECT_TRUE( lines.at( 0) == common::string::compose( trid.global()));
+         }
+
+         // receive and reply to TM resource_rollback_request message to our fake resource
+         {
+            auto request = common::communication::device::receive< common::message::transaction::resource::rollback::Request>( resource.device);
+            EXPECT_TRUE( request.trid == trid);
+            
+            auto reply = common::message::reverse::type( request);
+            reply.state = decltype( reply.state)::ok;
+            common::communication::device::blocking::send( request.process.ipc, reply);
+         }
+
+         // verify that the transaction has been rolled back
+         {
+            auto state = casual::transaction::unittest::state();
+            EXPECT_TRUE( state.transactions.empty());
+         }
+      }
+
+      TEST( cli_transaction, recover_commit)
+      {
+         common::unittest::Trace trace;
+         
+         auto a = local::cli::domain( R"(
+domain: 
+   name: A
+  
+)");
+         
+         auto trid = common::transaction::id::create();
+         auto not_involved_trid = common::transaction::id::create();
+         
+         auto resource = common::unittest::Instance{};
+
+         local::involve( resource.handle(), trid);
+
+         // verify that the transaction is involved with our resource
+         {
+            auto state = casual::transaction::unittest::state();
+            ASSERT_TRUE( state.transactions.size() == 1);
+            EXPECT_TRUE( state.transactions.front().global.id == common::string::compose( trid.global()));
+         }
+
+         {
+            auto command = common::string::compose( "casual --header false --color false transaction --recover --commit ", trid.global(), " ", not_involved_trid.global());
+            auto lines = local::cli::execute_get_lines( command);
+            // only the involved, known, transaction should be listed
+            ASSERT_TRUE( lines.size() == 1);
+            EXPECT_TRUE( lines.at( 0) == common::string::compose( trid.global()));
+         }
+
+         // receive and reply to TM resource_rollback_request message to our fake resource
+         {
+            auto request = common::communication::device::receive< common::message::transaction::resource::commit::Request>( resource.device);
+            EXPECT_TRUE( request.trid == trid);
+            // should be a one-phase commit optimization
+            EXPECT_TRUE( common::flag::contains( request.flags, common::flag::xa::Flag::one_phase));
+            
+            auto reply = common::message::reverse::type( request);
+            reply.state = decltype( reply.state)::ok;
+            common::communication::device::blocking::send( request.process.ipc, reply);
+         }
+
+         // verify that the transaction has been committed
+         {
+            auto state = casual::transaction::unittest::state();
+            EXPECT_TRUE( state.transactions.empty());
+         }
       }
 
    } // administration

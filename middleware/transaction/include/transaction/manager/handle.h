@@ -30,8 +30,6 @@ namespace casual
             void send( State& state);
          } // persist
 
-         
-
          namespace process
          {
             void exit( const common::process::lifetime::Exit& exit);

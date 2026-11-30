@@ -17,6 +17,7 @@
 #include "common/communication/instance.h"
 #include "common/communication/ipc/flush/send.h"
 #include "common/instance.h"
+#include "common/algorithm/compare.h"
 
 #include "common/code/raise.h"
 #include "common/code/casual.h"
@@ -108,6 +109,8 @@ namespace casual
 
          std::vector< admin::model::resource::Proxy> instances( State& state, std::vector< admin::model::scale::resource::proxy::Instances> instances)
          {
+            Trace trace{ "transaction::manager::action::resource::proxy::instances"};
+
             std::vector< admin::model::resource::Proxy> result;
 
             // Make sure we only update a specific RM one time
@@ -130,6 +133,56 @@ namespace casual
          }
 
       } // resource::proxy
+
+      auto recover( State& state, std::vector< common::transaction::global::ID> gtrids, admin::model::recover::Directive directive) -> std::vector< common::transaction::global::ID>
+      {
+         Trace trace{ "transaction::manager::action::recover"};
+
+         using Directive = admin::model::recover::Directive;
+
+         if( common::algorithm::compare::none( directive, Directive::commit, Directive::rollback))
+            common::code::raise::error( common::code::casual::invalid_argument, "Invalid recover directive");
+
+
+         auto start_recovery = [ &state, directive]( const common::transaction::global::ID& gtrid)
+         {
+            if( auto found = common::algorithm::find( state.transactions, gtrid))
+            {
+               common::log::debug( "found: ", *found);
+
+               if( found->stage != state::transaction::Stage::involved)
+                  return false;
+
+               // The transaction is in the involved stage and can be recovered.
+               // we just push the appropriate request (commit or rollback) to the IPC device
+               // that will be handled later.
+
+               if( directive == Directive::commit)
+               {
+                  // we put our self as the sender of the commit request
+                  common::message::transaction::commit::Request request{ common::process::handle()};
+                  request.trid = found->branches.at( 0).trid;
+                  ipc::device().push( request);
+               }
+               else
+               {
+                  // we put our self as the sender of the rollback request
+                  common::message::transaction::rollback::Request request{ common::process::handle()};
+                  request.trid = found->branches.at( 0).trid;
+                  ipc::device().push( request);
+               }
+
+               return true;
+            }
+         
+            return false;
+         };
+
+         return common::algorithm::container::erase_if(
+            // make sure we only attempt recovery on unique gtrids
+            common::algorithm::container::sort::unique( std::move( gtrids)), 
+            common::predicate::negate( start_recovery));
+      }
          
    } //transaction::manager::action
 } // casual

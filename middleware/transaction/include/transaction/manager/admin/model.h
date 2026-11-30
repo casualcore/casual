@@ -377,8 +377,28 @@ namespace casual
             inline friend bool operator < ( const Instances& lhs, const Instances& rhs) { return lhs.name < rhs.name;}
          };
 
-
       } // scale::resource::proxy
+
+      namespace recover
+      {
+         enum struct Directive
+         {
+            commit,
+            rollback
+         };
+
+         constexpr std::string_view description( Directive directive) noexcept
+         {
+            switch( directive)
+            {
+               case Directive::commit: return "commit";
+               case Directive::rollback: return "rollback";
+            }
+            return "<unknown>";
+         }
+         
+      } // recover
+
    } // inline v1
 
    } // transaction::manager::admin::model

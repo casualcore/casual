@@ -36,6 +36,7 @@ namespace casual
 
          inline friend bool operator == ( const ID& lhs, id::range rhs) { return algorithm::equal( lhs.range(), rhs);}
          inline friend bool operator == ( const ID& lhs, const ID& rhs) { return lhs == rhs.range();}
+         inline friend auto operator <=> ( const ID& lhs, const ID& rhs) = default;
 
          inline explicit operator bool () const noexcept { return ! m_gtrid.empty();}
 

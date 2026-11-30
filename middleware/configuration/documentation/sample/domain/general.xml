@@ -61,9 +61,9 @@
    <note>group that logically groups 'common' stuff</note>
   </element>
   <element>
+   <enabled>true</enabled>
    <name>customer-group</name>
    <note>group that logically groups 'customer' stuff</note>
-   <enabled>true</enabled>
    <resources>
     <element>customer-db</element>
    </resources>
@@ -72,9 +72,9 @@
    </dependencies>
   </element>
   <element>
+   <enabled>false</enabled>
    <name>sales-group</name>
    <note>group that logically groups 'customer' stuff</note>
-   <enabled>false</enabled>
    <resources>
     <element>sales-db</element>
     <element>event-queue</element>
