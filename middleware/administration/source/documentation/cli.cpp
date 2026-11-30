@@ -94,6 +94,7 @@ namespace casual
                   generate_option( "service");
                   generate_option( "service --list-services");
                   generate_option( "transaction");
+                  generate_option( "transaction --recover");
                   generate_option( "file");
                   generate_option( "file --produce");
                   generate_option( "file --consume");

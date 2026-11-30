@@ -21,6 +21,9 @@ namespace casual
       //! performs a commit (request/reply) to TM for the given `trid`
       common::code::tx commit( const common::transaction::ID& trid);
 
+      auto recover( const std::vector< common::transaction::global::ID>& gtrids, manager::admin::model::recover::Directive directive) -> std::vector< common::transaction::global::ID>;
+      auto recover( const common::transaction::ID& trid, manager::admin::model::recover::Directive directive) -> std::vector< common::transaction::global::ID>;
+
       namespace fetch
       {
          constexpr auto until = common::unittest::fetch::until( &unittest::state);

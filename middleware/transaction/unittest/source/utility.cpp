@@ -43,6 +43,19 @@ namespace casual
       {
          return local::call< manager::admin::model::State>( manager::admin::service::name::state);
       }
+
+
+      auto recover( const std::vector< common::transaction::global::ID>& gtrids, manager::admin::model::recover::Directive directive) -> std::vector< common::transaction::global::ID>
+      {
+         common::Trace trace{ "transaction::unittest::recover"};
+
+         return local::call< std::vector< common::transaction::global::ID>>( manager::admin::service::name::recover, gtrids, directive);
+      }
+
+      auto recover( const common::transaction::ID& trid, manager::admin::model::recover::Directive directive) -> std::vector< common::transaction::global::ID>
+      {
+         return recover( { common::transaction::global::ID{ trid.global()}}, directive);
+      }
       
    } // transaction::unittest
    

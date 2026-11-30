@@ -20,6 +20,7 @@ make.IncludePaths( [
     '../queue/unittest/include',
     '../file/include',
     '../transaction/include',
+    '../transaction/unittest/include',
     '../gateway/include',
     '../gateway/unittest/include',
     '../tools/include',
@@ -135,6 +136,7 @@ unittest_target = make.LinkUnittest( 'unittest/bin/test-casual-administration',
       'casual-queue-unittest',
       'casual-queue-api',
       'casual-transaction',
+      'casual-transaction-unittest',
       'casual-xatmi',
       'casual-gateway-unittest',
       'casual-configuration',
@@ -142,12 +144,12 @@ unittest_target = make.LinkUnittest( 'unittest/bin/test-casual-administration',
       'sqlite3',
    ])
 
-make.Dependencies( unittest_target, [
-   cli_target, 
-   make.build_root() + '/middleware/example/server/bin/casual-example-error-server',
-   make.build_root() + '/middleware/tools/bin/casual-build-executable',
-   make.build_root() + '/middleware/tools/bin/casual-build-resource-proxy',
-   ])
+#make.Dependencies( unittest_target, [
+ #  cli_target, 
+   #make.build_root() + '/middleware/example/server/bin/casual-example-error-server',
+  # make.build_root() + '/middleware/tools/bin/casual-build-executable',
+  # make.build_root() + '/middleware/tools/bin/casual-build-resource-proxy',
+  # ])
 
 
 make.Install( install_exe, dsl.paths().install + '/bin')
