@@ -696,7 +696,7 @@ domain:
    name: B
    servers:
       -  alias: example
-         path: "${CASUAL_MAKE_SOURCE_ROOT}/middleware/example/server/bin/casual-example-server"
+         path: "${CASUAL_MAKE_BUILD_ROOT}/middleware/example/server/bin/casual-example-server"
          instances: 1
          memberships: [ user]
    gateway:
@@ -712,7 +712,7 @@ domain:
    name: C
    servers:
       -  alias: example
-         path: "${CASUAL_MAKE_SOURCE_ROOT}/middleware/example/server/bin/casual-example-server"
+         path: "${CASUAL_MAKE_BUILD_ROOT}/middleware/example/server/bin/casual-example-server"
          instances: 0
          memberships: [ user]
    gateway:
