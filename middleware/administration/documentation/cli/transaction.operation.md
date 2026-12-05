@@ -65,6 +65,17 @@ transaction [0..1]
       --information [0..1]
            collect aggregated information about transactions in this domain
 
+      --recover [0..1]
+           recover known global transactions with --commit or --rollback sub option
+
+         SUB OPTIONS [1]:
+
+            --rollback [0..1]  (<gtrid>) [0..*]
+                 recover global transactions with rollback
+
+            --commit [0..1]  (<gtrid>) [0..*]
+                 recover global transactions with commit
+
       --state [0..1]  (json, toml, yaml, xml, line) [0..1]
            prints state in the provided format to stdout
 

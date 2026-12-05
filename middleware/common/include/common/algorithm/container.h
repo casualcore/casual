@@ -233,9 +233,10 @@ namespace casual
      {
          //! a convenience function to make a container sorted and unique
          template< typename C>
-         C& unique( C& container)
+         decltype( auto) unique( C&& container)
          {
-            return container::trim( container, algorithm::unique( algorithm::sort( container)));    
+            container::trim( container, algorithm::unique( algorithm::sort( container)));
+            return std::forward<C>( container);
          }
      } // sort
 
