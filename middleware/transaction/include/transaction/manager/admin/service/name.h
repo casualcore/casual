@@ -17,6 +17,7 @@ namespace casual
          namespace service::name
          {
             constexpr std::string_view state = ".casual/transaction/state";
+            constexpr std::string_view recover = ".casual/transaction/recover";
 
             namespace scale::resource
             {

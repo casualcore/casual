@@ -55,6 +55,12 @@ namespace casual
                   }
                } // update
 
+               auto recover( std::vector< common::transaction::global::ID> gtrids, admin::model::recover::Directive directive)
+               {
+                  casual::service::protocol::binary::Call call;
+                  return call( service::name::recover, gtrids, directive).extract< std::vector< common::transaction::global::ID>>();
+               }
+
             } // call
 
             namespace normalized
@@ -859,6 +865,60 @@ output columns:
 
             } // scale::resource::proxies
 
+            namespace recover
+            {
+               auto option()
+               {
+                  using Directive = admin::model::recover::Directive;
+
+                  auto create_suboption = []( Directive directive, std::string description)
+                  {
+                     auto invoke = [ directive]( std::vector< common::transaction::global::ID> gtrids)
+                     {
+                        for( auto& gtrid : call::recover( std::move( gtrids), directive))
+                           common::log::line( std::cout, gtrid);
+                     };
+
+                     auto completer = []( bool help, auto values) -> std::vector< std::string>
+                     {
+                        if( help)
+                           return { "<gtrid>"};
+
+                        return algorithm::transform( call::state().transactions, []( auto& transaction){ return transaction.global.id;});
+                     };
+                        
+                     return argument::Option{
+                        invoke,
+                        completer,
+                        // --rollback or --commit
+                        {{ common::string::compose( "--", directive)}},
+                        { std::move( description)}
+                     };
+                  };
+
+                  constexpr auto extended_description = R"(recover global transactions that are known to the transaction manager.
+
+The transactions has to be in the _involved_ state for recovery to be possible. 
+That is, commit, prepare or rollback has not yet begun.
+
+This is somewhat restrictive, and might not fulfill all recovery scenarios. 
+casual plans to extend the recovery capabilities in future releases to handle 
+more complex scenarios.
+
+)"sv;
+
+
+                  return argument::Option{
+                     [](){},
+                     {{ "--recover"}},
+                     {"recover known global transactions with --commit or --rollback sub option", extended_description}
+                  }({
+                        create_suboption( Directive::rollback, "recover global transactions with rollback"),
+                        create_suboption( Directive::commit, "recover global transactions with commit")
+                     }, argument::cardinality::one());
+               }
+            } // recover
+
             namespace information
             {
                auto call() -> std::vector< std::tuple< std::string, std::string>> 
@@ -1153,7 +1213,9 @@ output columns:
             local::scale::resource::proxies::option(),
             local::list::pending::option(),
             local::information::option(),
+            local::recover::option(),
             casual::cli::state::option( &local::call::state),
+
             local::list::deprecated::internal::instances::option(),
             local::list::deprecated::external::instances::option(),
          });
