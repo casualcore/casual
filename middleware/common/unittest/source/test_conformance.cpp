@@ -512,7 +512,7 @@ namespace casual
          common::unittest::Trace trace;
 
          {
-            std::optional< int>{ 42}.and_then( []( int value) -> std::optional< int>
+            std::ignore = std::optional< int>{ 42}.and_then( []( int value) -> std::optional< int>
             {
                EXPECT_TRUE( value == 42);
                return std::nullopt;
@@ -520,7 +520,7 @@ namespace casual
 
             bool called = false;
 
-            std::optional< int>{}.and_then( [&called]( int value) -> std::optional< int>
+            std::ignore = std::optional< int>{}.and_then( [&called]( int value) -> std::optional< int>
             {
                called = true;
                return std::nullopt;

@@ -789,16 +789,16 @@ namespace casual
                            // fully handled.
 
                            case Enum::external:
-                              dispatch::lookup::internal( state, service_id, std::move( lookup))
+                              std::ignore = dispatch::lookup::internal( state, service_id, std::move( lookup))
                                  .and_then( std::bind_front( &dispatch::lookup::no_entry, std::ref( state)));
                               break;
                            case Enum::external_discovery:
-                              dispatch::lookup::internal( state, service_id, std::move( lookup))
+                              std::ignore = dispatch::lookup::internal( state, service_id, std::move( lookup))
                                  .and_then( std::bind_front( dispatch::lookup::external, std::ref( state), service_id))
                                  .and_then( std::bind_front( &detail::discover, std::ref( state), state.services[ service_id].information.name)); // origin name for discovery?
                               break;
                            case Enum::internal:
-                              dispatch::lookup::internal( state, service_id, std::move( lookup))
+                              std::ignore = dispatch::lookup::internal( state, service_id, std::move( lookup))
                                  .and_then( std::bind_front( &dispatch::lookup::external, std::ref( state), service_id))
                                  .and_then( std::bind_front( &detail::discover, std::ref( state), state.services[ service_id].information.name)); // origin name for discovery?
                               break;
