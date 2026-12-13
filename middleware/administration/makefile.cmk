@@ -142,13 +142,6 @@ unittest_target = make.LinkUnittest( 'unittest/bin/test-casual-administration',
       'sqlite3',
    ])
 
-make.Dependencies( unittest_target, [
-   cli_target, 
-   make.build_root() + '/middleware/example/server/bin/casual-example-error-server',
-   make.build_root() + '/middleware/tools/bin/casual-build-executable',
-   make.build_root() + '/middleware/tools/bin/casual-build-resource-proxy',
-   ])
-
 
 make.Install( install_exe, dsl.paths().install + '/bin')
 make.Install( install_libs, dsl.paths().install + '/lib')
