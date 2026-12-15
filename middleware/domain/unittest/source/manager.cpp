@@ -48,11 +48,11 @@ namespace casual
                      return file::scoped::Path{ common::unittest::file::temporary::content( ".yaml", c)};
                   });
                }
-
-               auto arguments( const std::vector< file::scoped::Path>& files, const strong::correlation::id& id)
+            
+               auto arguments( unittest::Manager::Mode mode, const std::vector< file::scoped::Path>& files, const strong::correlation::id& id)
                {
                   std::vector< std::string> result{ 
-                     "--bare", "true",
+                     "--bare", mode == unittest::Manager::Mode::bare ? "true" : "false",
                      "--event-pid", common::string::compose( common::process::id()),
                      "--event-ipc", common::string::compose( common::communication::ipc::inbound::ipc()),
                      "--event-id", common::string::compose( id),
@@ -249,7 +249,7 @@ namespace casual
 
       struct Manager::Implementation
       {
-         Implementation( std::vector< std::string_view> configuration)
+         Implementation( std::vector< std::string_view> configuration, Manager::Mode mode)
             : scoped_signal_handler{ local::signal::handler()}, 
             files( local::configuration::files( configuration))
          {
@@ -325,7 +325,7 @@ namespace casual
             // spawn the domain-manager
             manager = local::Manager{ 
                local::build::root() / "middleware/domain/bin/casual-domain-manager",
-               local::configuration::arguments( files, tasks.front())};
+               local::configuration::arguments( mode, files, tasks.front())};
 
             common::message::dispatch::relaxed::pump( 
                condition( tasks), 
@@ -339,7 +339,7 @@ namespace casual
          Implementation() : Implementation( { R"(
 domain:
    name: default-domain
-)"})
+)"}, Manager::Mode::bare)
          {}
 
 
@@ -379,8 +379,8 @@ domain:
 
       };
 
-      Manager::Manager( std::vector< std::string_view> configuration)
-         : m_implementation( configuration) {}
+      Manager::Manager( std::vector< std::string_view> configuration, Mode mode)
+         : m_implementation( configuration, mode) {}
 
       Manager::~Manager() = default;
 

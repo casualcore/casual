@@ -63,7 +63,7 @@ namespace casual
             std::string note{};
 
             inline friend bool operator == ( const Group& lhs, strong::group::id id) { return lhs.id == id;}
-            inline friend bool operator == ( const Group& lhs, const std::string& name) { return lhs.name == name;}
+            inline friend bool operator == ( const Group& lhs, std::string_view name) { return lhs.name == name;}
 
             struct boot
             {
@@ -457,32 +457,6 @@ namespace casual
          //! executable id of this domain manager
          state::Server::id_type manager_id;
 
-         
-
-         //! Group id:s
-         struct
-         {
-            using id_type = strong::group::id;
-            
-            id_type core;
-            id_type master;
-            id_type transaction;
-            id_type queue;
-
-            id_type global;
-
-            id_type gateway;
-
-            CASUAL_LOG_SERIALIZE(
-               CASUAL_SERIALIZE( core);
-               CASUAL_SERIALIZE( master);
-               CASUAL_SERIALIZE( transaction);
-               CASUAL_SERIALIZE( queue);
-               CASUAL_SERIALIZE( global);
-               CASUAL_SERIALIZE( gateway);
-            )
-
-         } group_id;
 
          common::event::dispatch::Collection<
             task::message::domain::Information,
@@ -537,6 +511,7 @@ namespace casual
 
          state::Group& group( strong::group::id id);
          const state::Group& group( strong::group::id id) const;
+         strong::group::id group( std::string_view name) const;
 
          state::Server* server( common::strong::process::id pid) noexcept;
          const state::Server* server( common::strong::process::id pid) const noexcept;
@@ -581,7 +556,6 @@ namespace casual
             CASUAL_SERIALIZE( groups);
             CASUAL_SERIALIZE( servers);
             CASUAL_SERIALIZE( executables);
-            CASUAL_SERIALIZE( group_id);
             CASUAL_SERIALIZE( whitelisted);
             CASUAL_SERIALIZE( configuration);
             CASUAL_SERIALIZE( grandchildren);

@@ -409,6 +409,7 @@ namespace casual
 
             Model set_union( Model lhs, Model rhs)
             {
+               lhs.enabled = algorithm::coalesce( rhs.enabled, lhs.enabled);
                lhs.note = algorithm::coalesce( std::move( rhs.note), std::move( lhs.note));
 
                local::range::update( std::move( rhs.groups), lhs.groups, local::predicate::equal::alias());
@@ -597,6 +598,26 @@ namespace casual
             
          } // gateway
 
+         namespace file
+         {
+            Model set_union( Model lhs, Model rhs)
+            {
+               lhs.enabled = algorithm::coalesce( std::move( rhs.enabled), std::move( lhs.enabled));
+               lhs.note = algorithm::coalesce( std::move( rhs.note), std::move( lhs.note));
+               return lhs;
+            }
+
+            Model set_difference( Model lhs, Model rhs)
+            {
+               return lhs;
+            }
+
+            Model set_intersection( Model lhs, Model rhs)
+            {
+               return lhs;
+            }
+         } // file
+
       } // model
 
       Model normalize( Model model)
@@ -722,12 +743,13 @@ namespace casual
       {
          Trace trace{ "configuration::set_union"};
 
-         lhs.system = set_union( lhs.system, std::move( rhs.system));
-         lhs.domain = set_union( lhs.domain, std::move( rhs.domain));
-         lhs.transaction = set_union( lhs.transaction, std::move( rhs.transaction));
-         lhs.service = set_union( lhs.service, std::move( rhs.service));
-         lhs.queue = set_union( lhs.queue, std::move( rhs.queue));
-         lhs.gateway = set_union( lhs.gateway, std::move( rhs.gateway));
+         lhs.system = set_union( std::move( lhs.system), std::move( rhs.system));
+         lhs.domain = set_union( std::move( lhs.domain), std::move( rhs.domain));
+         lhs.transaction = set_union( std::move( lhs.transaction), std::move( rhs.transaction));
+         lhs.service = set_union( std::move( lhs.service), std::move( rhs.service));
+         lhs.queue = set_union( std::move( lhs.queue), std::move( rhs.queue));
+         lhs.gateway = set_union( std::move( lhs.gateway), std::move( rhs.gateway));
+         lhs.file = set_union( std::move( lhs.file), std::move( rhs.file));
 
          return lhs;
       }
@@ -736,12 +758,13 @@ namespace casual
       {
          Trace trace{ "configuration::set_difference"};
 
-         lhs.system = set_difference( lhs.system, std::move( rhs.system));
-         lhs.domain = set_difference( lhs.domain, std::move( rhs.domain));
-         lhs.transaction = set_difference( lhs.transaction, std::move( rhs.transaction));
-         lhs.service = set_difference( lhs.service, std::move( rhs.service));
-         lhs.queue = set_difference( lhs.queue, std::move( rhs.queue));
-         lhs.gateway = set_difference( lhs.gateway, std::move( rhs.gateway));
+         lhs.system = set_difference( std::move( lhs.system), std::move( rhs.system));
+         lhs.domain = set_difference( std::move( lhs.domain), std::move( rhs.domain));
+         lhs.transaction = set_difference( std::move( lhs.transaction), std::move( rhs.transaction));
+         lhs.service = set_difference( std::move( lhs.service), std::move( rhs.service));
+         lhs.queue = set_difference( std::move( lhs.queue), std::move( rhs.queue));
+         lhs.gateway = set_difference( std::move( lhs.gateway), std::move( rhs.gateway));
+         lhs.file = set_difference( std::move( lhs.file), std::move( rhs.file));
 
          return lhs;
       }
@@ -750,12 +773,13 @@ namespace casual
       {
          Trace trace{ "configuration::set_intersection"};
 
-         lhs.system = set_intersection( lhs.system, std::move( rhs.system));
-         lhs.domain = set_intersection( lhs.domain, std::move( rhs.domain));
-         lhs.transaction = set_intersection( lhs.transaction, std::move( rhs.transaction));
-         lhs.service = set_intersection( lhs.service, std::move( rhs.service));
-         lhs.queue = set_intersection( lhs.queue, std::move( rhs.queue));
-         lhs.gateway = set_intersection( lhs.gateway, std::move( rhs.gateway));
+         lhs.system = set_intersection( std::move( lhs.system), std::move( rhs.system));
+         lhs.domain = set_intersection( std::move( lhs.domain), std::move( rhs.domain));
+         lhs.transaction = set_intersection( std::move( lhs.transaction), std::move( rhs.transaction));
+         lhs.service = set_intersection( std::move( lhs.service), std::move( rhs.service));
+         lhs.queue = set_intersection( std::move( lhs.queue), std::move( rhs.queue));
+         lhs.gateway = set_intersection( std::move( lhs.gateway), std::move( rhs.gateway));
+         lhs.file = set_intersection( std::move( lhs.file), std::move( rhs.file));
 
          return lhs;
       }

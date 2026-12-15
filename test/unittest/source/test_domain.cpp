@@ -8,9 +8,15 @@
 #include "common/unittest.h"
 
 #include "common/message/server.h"
+#include "common/environment/expand.h"
+#include "common/unittest/environment.h"
 
 #include "domain/unittest/manager.h"
 #include "domain/unittest/utility.h"
+#include "domain/unittest/configuration.h"
+
+#include "configuration/model/transform.h"
+#include "configuration/unittest/utility.h"
 
 #include "common/communication/instance.h"
 #include "common/communication/ipc/send.h"
@@ -132,6 +138,150 @@ domain:
          
       }
 
+      namespace local
+      {
+         namespace
+         {
+            auto path_guard()
+            {
+               auto path_string = common::environment::expand( common::string::compose( 
+                  "${CASUAL_MAKE_BUILD_ROOT}/middleware/domain/bin:",
+                  "${CASUAL_MAKE_BUILD_ROOT}/middleware/service/bin:",
+                  "${CASUAL_MAKE_BUILD_ROOT}/middleware/queue/bin:",
+                  "${CASUAL_MAKE_BUILD_ROOT}/middleware/transaction/bin:",
+                  "${CASUAL_MAKE_BUILD_ROOT}/middleware/file/bin:",
+                  "${CASUAL_MAKE_BUILD_ROOT}/middleware/gateway/bin:",
+                  "${PATH}"));
+
+               // set PATH so DM spawn finds the necessary binaries
+               return common::unittest::environment::scoped::variable( "PATH", path_string);
+            }
+         } // <unnamed>
+      } // local
+
+      TEST( test_domain, boot_full_defaults__expect__SM_TM_QM_FM_GM_running)
+      {
+         common::unittest::Trace trace;
+
+         auto guard = local::path_guard();
+
+
+         auto a = casual::domain::unittest::full::manager( R"(
+domain:
+   name: A
+)");
+         
+         auto state = casual::domain::unittest::state();
+
+         using State = casual::domain::manager::admin::model::instance::State;
+
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-service-manager", State::running));
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-transaction-manager", State::running));
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-queue-manager", State::running));
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-gateway-manager", State::running));
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-file-manager", State::running)) << CASUAL_NAMED_VALUE( state.servers);
+      }
+
+      TEST( test_domain, boot_full_QM_FM_disabled__expect__SM_TM_GM_running)
+      {
+         common::unittest::Trace trace;
+
+         auto guard = local::path_guard();
+
+
+         auto a = casual::domain::unittest::full::manager( R"(
+domain:
+   name: A
+   queue:
+      enabled: false
+   file:
+      enabled: false
+)");
+         
+         auto state = casual::domain::unittest::state();
+
+         using State = casual::domain::manager::admin::model::instance::State;
+
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-service-manager", State::running));
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-transaction-manager", State::running));
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-queue-manager", State::disabled));
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-file-manager", State::disabled)) << CASUAL_NAMED_VALUE( state.servers);
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-gateway-manager", State::running));
+      }
+
+      TEST( test_domain, boot_full__configuration_post__queue_disabled___expect__QM_disabled)
+      {
+         common::unittest::Trace trace;
+
+         auto guard = local::path_guard();
+
+         auto a = casual::domain::unittest::full::manager( R"(
+domain:
+   name: A
+)");
+
+         {
+            auto wanted = R"(
+domain:
+   name: A
+   queue:
+      enabled: false
+      note: "queue is disabled"
+)";
+            auto configuration = casual::domain::unittest::configuration::post( 
+               casual::configuration::model::transform( configuration::unittest::load( wanted)));
+
+            EXPECT_TRUE( configuration.domain.value().queue.value().enabled.value() == false) << CASUAL_NAMED_VALUE( configuration);
+         }
+
+         auto state = casual::domain::unittest::state();
+
+         using State = casual::domain::manager::admin::model::instance::State;
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-queue-manager", State::disabled)) << CASUAL_NAMED_VALUE( state.servers);
+          
+      }
+
+      TEST( test_domain, boot_full_QM_disabled___configuration_post__queue_enabled___expect__QM_enabled)
+      {
+         common::unittest::Trace trace;
+
+         auto guard = local::path_guard();
+
+         auto a = casual::domain::unittest::full::manager( R"(
+domain:
+   name: A
+   queue:
+      enabled: false
+)");
+
+
+         {
+            auto state = casual::domain::unittest::state();
+
+            using State = casual::domain::manager::admin::model::instance::State;
+            EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-queue-manager", State::disabled)) << CASUAL_NAMED_VALUE( state.servers);
+
+         }
+
+         {
+            auto wanted = R"(
+domain:
+   name: A
+   queue:
+      enabled: true
+      note: "queue is disabled"
+)";
+            auto configuration = casual::domain::unittest::configuration::post( 
+               casual::configuration::model::transform( configuration::unittest::load( wanted)));
+
+            EXPECT_TRUE( configuration.domain.value().queue.value().enabled.value() == true) << CASUAL_NAMED_VALUE( configuration);
+         }
+
+         auto state = casual::domain::unittest::state();
+
+         using State = casual::domain::manager::admin::model::instance::State;
+         EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "casual-queue-manager", State::running)) << CASUAL_NAMED_VALUE( state.servers);
+      }
 
    } // test
 

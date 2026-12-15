@@ -108,9 +108,9 @@ unittest_target = make.LinkUnittest( 'unittest/bin/test-casual',
       'casual-transaction',
    ])
 
-make.Dependencies( unittest_target, [
-   make.build_root() + '/middleware/example/server/bin/casual-example-dynamic-resource-server',
-   ])
+#make.Dependencies( unittest_target, [
+#   make.build_root() + '/middleware/example/server/bin/casual-example-dynamic-resource-server',
+#   ])
 
 # Install
 make.Install( install_bin, dsl.paths().install + '/bin')

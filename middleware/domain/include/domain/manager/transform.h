@@ -17,9 +17,18 @@ namespace casual
 {
    namespace domain::manager::transform
    {
+      enum struct Mode
+      {
+         bare,
+         full
+      };
+      std::string_view description( Mode mode);
+      
+
       manager::admin::model::State state( const manager::State& state);
 
-      manager::State model( casual::configuration::Model domain);
+      manager::State model( casual::configuration::Model domain, Mode mode);
+
       casual::configuration::Model model( const manager::State& state);
 
       namespace detail::range

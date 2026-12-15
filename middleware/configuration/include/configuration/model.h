@@ -167,10 +167,8 @@ namespace casual::configuration
  
          };
 
-         struct Server : detail::Entity
-         {
-
-         };
+         using Server = detail::Entity;
+        
 
          struct Model
          {
@@ -576,6 +574,7 @@ namespace casual::configuration
 
          struct Model
          {
+            std::optional< bool> enabled;
             Inbound inbound;
             Outbound outbound;
 
@@ -586,6 +585,7 @@ namespace casual::configuration
             friend auto operator <=> ( const Model&, const Model&) = default;
 
             CASUAL_CONST_CORRECT_SERIALIZE(
+               CASUAL_SERIALIZE( enabled);
                CASUAL_SERIALIZE( inbound);
                CASUAL_SERIALIZE( outbound);
             )
@@ -850,7 +850,6 @@ namespace casual::configuration
                   CASUAL_SERIALIZE( queues);
                   CASUAL_SERIALIZE( memberships);
                )
-
             };
             
          } // fanout
@@ -873,6 +872,7 @@ namespace casual::configuration
 
          struct Model
          {
+            std::optional< bool> enabled;
             std::vector< queue::Group> groups;
             Forward forward;
             Fanout fanout;
@@ -885,6 +885,7 @@ namespace casual::configuration
             friend auto operator <=> ( const Model&, const Model&) = default;
 
             CASUAL_CONST_CORRECT_SERIALIZE(
+               CASUAL_SERIALIZE( enabled);
                CASUAL_SERIALIZE( groups);
                CASUAL_SERIALIZE( forward);
                CASUAL_SERIALIZE( fanout);
@@ -893,6 +894,26 @@ namespace casual::configuration
          };
 
       } // queue
+
+      namespace file
+      {
+         struct Model
+         {
+            std::optional< bool> enabled;
+            std::string note;
+
+            friend Model set_union( Model lhs, Model rhs);
+            friend Model set_difference( Model lhs, Model rhs);
+            friend Model set_intersection( Model lhs, Model rhs);
+
+            friend auto operator <=> ( const Model&, const Model&) = default;
+
+            CASUAL_CONST_CORRECT_SERIALIZE(
+               CASUAL_SERIALIZE( enabled);
+               CASUAL_SERIALIZE( note);
+            )
+         };
+      } // file
 
    } // model
 
@@ -903,6 +924,7 @@ namespace casual::configuration
       model::transaction::Model transaction;
       model::service::Model service;
       model::queue::Model queue;
+      model::file::Model file;
       model::gateway::Model gateway;
 
       inline friend Model operator + ( Model lhs, Model rhs) { return set_union( std::move( lhs), std::move( rhs));}
@@ -920,10 +942,9 @@ namespace casual::configuration
          CASUAL_SERIALIZE( transaction);
          CASUAL_SERIALIZE( service);
          CASUAL_SERIALIZE( queue);
+         CASUAL_SERIALIZE( file);
          CASUAL_SERIALIZE( gateway);
       )
    };
-
-
 
 } // casual::configuration

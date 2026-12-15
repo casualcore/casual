@@ -19,6 +19,7 @@
 namespace casual
 {
    using namespace common;
+
    namespace configuration::user
    {
       namespace local
@@ -391,6 +392,14 @@ namespace casual
             }
          } // queue
 
+         namespace file
+         {
+            Manager normalize( Manager model)
+            {
+               return model;
+            }
+         } // file
+
          Model normalize( Model model)
          {
             Trace trace{ "configuration::user::domain::Model::normalize"};
@@ -409,6 +418,7 @@ namespace casual
             apply_normalize( model.transaction);
             apply_normalize( model.gateway);
             apply_normalize( model.queue);
+            apply_normalize( model.file);
 
 
             // global
