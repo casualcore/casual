@@ -31,7 +31,6 @@ namespace casual
       {
          namespace
          {
-
             auto membership( const std::vector< std::string>& members, const std::vector< manager::state::Group>& groups)
             {
                return algorithm::accumulate( members, std::vector< strong::group::id>{}, [&groups]( auto result, auto& member)
@@ -45,27 +44,6 @@ namespace casual
                });
             }
 
-            template< typename Groups>
-            void groups( const manager::State& state, Groups&& source, std::vector< manager::state::Group>& target)
-            {
-               // 'two phase' - we add all groups, and then take care of dependencies. Hence, we don't rely on order...
-               algorithm::transform( source, std::back_inserter( target), [ master = state.group_id.master]( auto& group)
-               {
-                  return manager::state::Group{ 
-                     .name = group.name, 
-                     .enabled = group.enabled, 
-                     .dependencies = { master}, 
-                     .note = group.note};
-               });
-
-               // take care of dependencies
-               for( auto& group : source)
-               {
-                  auto found = algorithm::find( target, group.name);
-                  casual::assertion( found, "failed to lookup group ", group.name);
-                  found->dependencies = local::membership( group.dependencies, target);
-               }
-            }
 
             template< typename C, typename T>
             void modify( const C& value, T& target, const std::vector< manager::state::Group>& groups)
@@ -280,6 +258,15 @@ namespace casual
          } // <unnamed>
       } // local
 
+      std::string_view description( Mode mode)
+      {
+         switch( mode)
+         {
+            case Mode::bare: return "bare";
+            case Mode::full: return "full";
+         }
+         return "<unknown>";
+      }
 
       manager::admin::model::State state( const manager::State& state)
       {
@@ -314,95 +301,233 @@ namespace casual
          return result;
       }
 
+      namespace local
+      {
+         namespace
+         {
+            namespace detail
+            {
+               std::vector< state::Group> mandatory_groups()
+               {
+                  std::vector< state::Group> result;
 
-      manager::State model( configuration::Model model)
+                  auto add_group = [ &result]( std::string name, std::vector< std::string_view> dependencies, std::string note)
+                  {
+                     auto resolve_dependencies = [&result]( const std::vector< std::string_view>& dependencies)
+                     {
+                        return common::algorithm::transform( dependencies, [&result]( auto name) -> strong::group::id
+                        {
+                           if( auto found = common::algorithm::find( result, name))
+                              return found->id;
+                           return strong::group::id{};
+                        });
+                     };
+
+                     result.push_back( state::Group{ 
+                        .name = std::move( name),
+                        .dependencies = resolve_dependencies( dependencies),
+                        .note = std::move( note)
+                     });
+                  };
+
+                  add_group( ".casual.core", {}, "domain-manager internal group");
+                  add_group( ".casual.master", { ".casual.core"}, "the master and (implicit) parent of all groups");
+                  add_group( ".casual.transaction", { ".casual.master"}, "casual transaction group");
+                  add_group( ".casual.queue", { ".casual.transaction"}, "casual queue group");
+                  add_group( ".casual.file", { ".casual.transaction"}, "casual file group");
+                  add_group( ".global", { ".casual.queue", ".casual.transaction", ".casual.file"}, "user global group");
+                  add_group( ".casual.gateway", { ".global"}, "casual gateway group");
+
+                  return result;
+               }
+            } // detail
+
+            std::vector< manager::state::Group> groups( std::span< const configuration::model::domain::Group> sources) 
+            {
+               auto result = detail::mandatory_groups();
+
+               // 'two phase' - we add all groups, and then take care of dependencies. Hence, we don't rely on order...
+               algorithm::transform( sources, std::back_inserter( result), []( auto& group)
+               {
+                  return manager::state::Group{ 
+                     .name = group.name, 
+                     .enabled = group.enabled, 
+                     .note = group.note};
+               });
+
+               auto get_group = [ &result]( std::string_view name) -> manager::state::Group&
+               {
+                  if( auto found = algorithm::find( result, name))
+                     return *found;
+                  
+                  code::raise::error( code::casual::invalid_configuration, "failed to find group ", name);
+               };
+
+               // take care of dependencies
+               for( auto& source : sources)
+               {
+                  auto& group = get_group( source.name);
+                  group.dependencies = local::membership( source.dependencies, result);
+               }
+
+               // make sure 'all' non internal groups (groups not starting with '.') have dependency to '.global'
+               {
+                  for( auto& group : result)
+                     if( ! group.name.starts_with( "."))
+                        if( group.dependencies.empty())
+                           group.dependencies.push_back( get_group( ".global").id);
+               }
+
+               // we need to make sure .casual.gateway group has dependency to all non internal groups
+               // to ensure that the gateway boots last
+               {
+                  auto& gateway = get_group( ".casual.gateway");
+
+                  for( auto& group : result)
+                     if( ! group.name.starts_with( "."))
+                        if( ! std::ranges::contains( gateway.dependencies, group.id))
+                           gateway.dependencies.push_back( group.id);
+               }
+
+               return result;
+            }
+
+            std::vector< state::Server> mandatory_servers( const State& state, manager::transform::Mode mode)
+            {
+               std::vector< state::Server> result;
+
+               auto deduce_path = []( auto name)
+               {
+                  auto path = common::process::path().parent_path() / name;
+
+                  if( std::filesystem::exists( path))
+                     return path;
+
+                  return std::filesystem::path{ name};
+               };
+              
+               {
+                  auto server = state::Server::create();
+                  server.alias = "casual-domain-discovery";
+                  server.path = deduce_path( "casual-domain-discovery");
+                  server.memberships.push_back( state.group( ".casual.core") );
+                  server.note = "handles discovery from/to other domains";
+                  server.enabled = true;
+                  server.restart = true;
+                  server.scale( 1);
+                  result.push_back( std::move( server));
+               }
+
+               if( mode == manager::transform::Mode::full)
+               {
+                  {
+                     auto server = state::Server::create();
+                     server.alias = "casual-service-manager";
+                     server.path = deduce_path( "casual-service-manager");
+                     server.memberships.push_back( state.group( ".casual.master") );
+                     server.note = "service lookup and management";
+                     server.restart = true;
+                     server.enabled = true;
+                     server.scale( 1);
+                     result.push_back( std::move( server));
+                  }
+                  {
+                     auto server = state::Server::create();
+                     server.alias = "casual-transaction-manager";
+                     server.path = deduce_path( "casual-transaction-manager");
+                     server.memberships.push_back( state.group( ".casual.transaction") );
+                     server.note = "manage transactions in this domain";
+                     server.restart = true;
+                     server.enabled = true;
+                     server.scale( 1);
+                     result.push_back( std::move( server));
+                  }
+                  // the following servers can be optionally enabled based on the configuration
+                  {
+                     auto server = state::Server::create();
+                     server.alias = "casual-queue-manager";
+                     server.path = deduce_path( "casual-queue-manager");
+                     server.memberships.push_back( state.group( ".casual.queue") );
+                     server.note = "manage queues in this domain";
+                     server.restart = true;
+                     server.enabled = state.configuration.model.queue.enabled.value_or( true);
+                     server.scale( server.enabled ? 1 : 0);
+                     result.push_back( std::move( server));
+                  }
+                  {
+                     auto server = state::Server::create();
+                     server.alias = "casual-file-manager";
+                     server.path = deduce_path( "casual-file-manager");
+                     server.memberships.push_back( state.group( ".casual.file") );
+                     server.note = "manage files in this domain";
+                     server.restart = true;
+                     server.enabled = state.configuration.model.file.enabled.value_or( true);
+                     server.scale( server.enabled ? 1 : 0);
+                     result.push_back( std::move( server));
+                  }
+                  {
+                     auto server = state::Server::create();
+                     server.alias = "casual-gateway-manager";
+                     server.path = deduce_path( "casual-gateway-manager");
+                     server.memberships.push_back( state.group( ".casual.gateway") );
+                     server.note = "manage connections to and from other domains";
+                     server.restart = true;
+                     server.enabled = state.configuration.model.gateway.enabled.value_or( true);
+                     server.scale( server.enabled ? 1 : 0);
+                     result.push_back( std::move( server));
+                  }
+               }
+
+               return result;
+            }
+            
+         } // <unnamed>
+      } // local
+
+      manager::State model( configuration::Model model, transform::Mode mode)
       {
          Trace trace{ "domain::transform::state"};
          log::debug( "configuration: ", model);
+         log::debug( "mode: ", mode);
          
          // Set the domain
          common::domain::identity( common::domain::Identity{ environment::expand( model.domain.name)});
          manager::State result;
 
          result.configuration.model = std::move( model);
+
+         //result.configuration.model = local::model::prepare( std::move( model), mode);
+
          auto& domain = result.configuration.model.domain;
+         result.groups = local::groups( domain.groups);
 
-         // Handle groups
+         // Add our self to processes that this domain has. Mostly to
+         // make it symmetric
          {
-            manager::state::Group core{ .name = ".casual.core", .note = "domain-manager internal group"};
-            result.group_id.core = core.id;
 
-            manager::state::Group master{ .name =".casual.master", .dependencies = { result.group_id.core}, .note = "the master and (implicit) parent of all groups"};
-            result.group_id.master = master.id;
-            
-            manager::state::Group transaction{ .name = ".casual.transaction", .dependencies = { result.group_id.master}};
-            result.group_id.transaction = transaction.id;
-            
-            manager::state::Group queue{ .name = ".casual.queue", .dependencies = { transaction.id}};
-            result.group_id.queue = queue.id;
-            
-            manager::state::Group global{ .name = ".global", .dependencies = { queue.id, transaction.id}, .note = "user global group"};
-            result.group_id.global = global.id;
+            manager::state::Server manager{ strong::server::id::generate()};
+            result.manager_id = manager.id;
+            manager.alias = "casual-domain-manager";
+            manager.path = "casual-domain-manager";
+            manager.memberships.push_back( result.group( ".casual.master"));
+            manager.note = "responsible for all executables in this domain";
 
-            result.groups.push_back( std::move( core));
-            result.groups.push_back( std::move( master));
-            result.groups.push_back( std::move( transaction));
-            result.groups.push_back( std::move( queue));
-            result.groups.push_back( std::move( global));
+            manager::state::Server::instance_type instance{ common::process::handle()};
+            instance.wanted = manager::state::instance::Wanted::running;
+            instance.spawnpoint = platform::time::clock::type::now();
+            manager.instances.push_back( std::move( instance));
+
+            result.servers.push_back( std::move( manager));
          }
 
-         {
-            // We need to remove any of the reserved groups (that we created above), either because
-            // the user has used one of the reserved names, or we're reading from a persistent stored
-            // configuration
-            constexpr auto reserved = common::array::make( 
-               std::string_view{ ".casual.domain"}, ".casual.master", ".casual.transaction", ".casual.queue", ".global", ".casual.gateway");
-
-            auto groups = common::algorithm::remove_if( domain.groups, [&reserved]( const auto& g)
-            {
-               return common::algorithm::find( reserved, g.name);
-            });
-
-            local::groups( result, groups, result.groups);
-         }
-
-         {
-            // We need to make sure the gateway have dependencies to all user groups. We could
-            // order the groups and pick the last one, but it's more semantic correct to have dependencies
-            // to all, since that is exactly what we're trying to represent.
-            manager::state::Group gateway{ .name = ".casual.gateway"};
-            result.group_id.gateway = gateway.id;
-
-            for( auto& group : result.groups)
-               gateway.dependencies.push_back( group.id);
-
-            result.groups.push_back( std::move( gateway));
-         }
+         // add mandatory servers, depending on the "boot mode"
+         algorithm::container::append( local::mandatory_servers( result, mode), result.servers);
 
          // Handle executables
-         {
-            // Add our self to processes that this domain has. Mostly to
-            // make it symmetric
-            {
+         algorithm::container::append( algorithm::transform( domain.servers, local::transform::executable( result.groups)), result.servers);
+         algorithm::container::append( algorithm::transform( domain.executables, local::transform::executable( result.groups)), result.executables);
 
-               manager::state::Server manager{ strong::server::id::generate()};
-               result.manager_id = manager.id;
-               manager.alias = "casual-domain-manager";
-               manager.path = "casual-domain-manager";
-               manager.memberships.push_back( result.group_id.master);
-               manager.note = "responsible for all executables in this domain";
-
-               manager::state::Server::instance_type instance{ common::process::handle()};
-               instance.wanted = manager::state::instance::Wanted::running;
-               instance.spawnpoint = platform::time::clock::type::now();
-               manager.instances.push_back( std::move( instance));
-
-               result.servers.push_back( std::move( manager));
-            }
-
-            algorithm::container::append( algorithm::transform( domain.servers, local::transform::executable( result.groups)), result.servers);
-            algorithm::container::append( algorithm::transform( domain.executables, local::transform::executable( result.groups)), result.executables);
-         }
+         log::debug( "result.servers: ", result.servers);
 
          return result;
       }
@@ -431,11 +556,30 @@ namespace casual
       {
          configuration::Model result;
 
-         auto name_groups = [&state]( auto& ids)
+         // add enabled
          {
-            return algorithm::transform( ids, [&state]( auto id)
+            result.queue.enabled = state.configuration.model.queue.enabled;
+            result.file.enabled = state.configuration.model.file.enabled;
+            result.gateway.enabled = state.configuration.model.gateway.enabled;
+         }
+
+         const auto reserved_groups = std::array{ 
+            state.group( ".casual.master"),
+            state.group( ".casual.core"),
+            state.group( ".casual.transaction"),
+            state.group( ".casual.file"),
+            state.group( ".casual.queue"),
+            state.group( ".casual.gateway"),
+            state.group( ".global")};
+
+         auto name_groups = [ &state, reserved_groups]( auto& ids)
+         {
+            return algorithm::transform_if( ids, [&state]( auto id)
             {
                return state.group( id).name;
+            }, [ &reserved_groups]( auto id)
+            { 
+               return ! std::ranges::contains( reserved_groups, id); 
             });
          };
 
@@ -443,7 +587,8 @@ namespace casual
 
          result.domain.name = common::domain::identity().name;
          result.domain.environment = state.configuration.model.domain.environment;
-         
+
+
          result.domain.groups = algorithm::transform_if( state.groups, [&name_groups]( auto& group)
          {
             configuration::model::domain::Group result;
@@ -452,15 +597,17 @@ namespace casual
             result.enabled = group.enabled;
             result.dependencies = name_groups( group.dependencies);
             return result;
-         }, []( auto& group)
+         }, [ &reserved_groups]( auto& group)
          {
-            // leading `.` is reserved for casual internal...
-            return group.name.empty() || group.name[ 0] != '.';
+            return ! std::ranges::contains( reserved_groups, group.id);
          });
 
-         auto reserved_groups = array::make( state.group_id.master, state.group_id.core, state.group_id.transaction, state.group_id.queue, state.group_id.gateway);
+         auto has_not_reserved_membership = [ &reserved_groups]( auto& entity)
+         {
+            return ! predicate::boolean( algorithm::find_first_of( entity.memberships, reserved_groups));
+         };
 
-         result.domain.servers = algorithm::transform_if( state.servers, [&name_groups]( auto& server)
+         result.domain.servers = algorithm::transform_if( state.servers, [ &name_groups]( auto& server)
          {
             configuration::model::domain::Server result;
             result.alias = server.alias;
@@ -474,12 +621,9 @@ namespace casual
             result.lifetime.restart = server.restart;
 
             return result;
-         }, [&reserved_groups]( auto& server)
-         {
-            return ! predicate::boolean( algorithm::find_first_of( server.memberships, reserved_groups));
-         });
+         }, has_not_reserved_membership);
 
-         result.domain.executables = algorithm::transform( state.executables, [&name_groups]( auto& executable)
+         result.domain.executables = algorithm::transform_if( state.executables, [ &name_groups]( auto& executable)
          {
             configuration::model::domain::Executable result;
             result.alias = executable.alias;
@@ -493,8 +637,8 @@ namespace casual
             result.lifetime.restart = executable.restart;
 
             return result;
-         });
-
+         }, has_not_reserved_membership);
+         
          return result;
       }
 

@@ -109,8 +109,6 @@ namespace casual
                   
                   auto& transaction = *domain.transaction;
 
-                  result.enabled = transaction.enabled.value_or( result.enabled);
-
                   result.log = transaction.log;
 
                   result.resources = common::algorithm::transform( transaction.resources, []( const auto& resource)
@@ -318,7 +316,7 @@ namespace casual
 
                   auto& gateway = *domain.gateway;
 
-                  result.enabled = gateway.enabled.value_or( result.enabled);
+                  result.enabled = gateway.enabled;
 
                   log::debug( "gateway.reverse: ", gateway.reverse);
 
@@ -408,7 +406,7 @@ namespace casual
                   
                   auto& source = *domain.queue;
 
-                  result.enabled = source.enabled.value_or( result.enabled);
+                  result.enabled = source.enabled;
 
                   result.note = source.note.value_or( "");
 
@@ -578,7 +576,7 @@ namespace casual
 
                   auto& source = *domain.file;
 
-                  result.enabled = source.enabled.value_or( result.enabled);
+                  result.enabled = source.enabled;
                   result.note = source.note.value_or( result.note);
 
                   return result;
@@ -803,7 +801,6 @@ namespace casual
 
                   user::domain::transaction::Manager result;
 
-                  result.enabled = transaction.enabled;
                   result.log = transaction.log;
                   result.resources = algorithm::transform( transaction.resources, []( auto& value)
                   {

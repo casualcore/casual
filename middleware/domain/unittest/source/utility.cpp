@@ -91,7 +91,13 @@ namespace casual
                if( entity.alias != alias)
                   return false;
 
-               return std::ssize( entity.instances) == count;
+               if( std::ssize( entity.instances) != count)
+                  return false;
+
+               return std::ranges::all_of( entity.instances, []( auto& instance)
+               {
+                  return instance.state == decltype( instance.state)::running;
+               }); 
             };
 
             return algorithm::any_of( model.servers, has_count) || algorithm::any_of( model.executables, has_count);

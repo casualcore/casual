@@ -394,7 +394,7 @@ namespace casual
 
          namespace file
          {
-            Model normalize( Model model)
+            Manager normalize( Manager model)
             {
                return model;
             }
@@ -418,6 +418,7 @@ namespace casual
             apply_normalize( model.transaction);
             apply_normalize( model.gateway);
             apply_normalize( model.queue);
+            apply_normalize( model.file);
 
 
             // global

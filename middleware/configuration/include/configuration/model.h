@@ -167,10 +167,8 @@ namespace casual::configuration
  
          };
 
-         struct Server : detail::Entity
-         {
-
-         };
+         using Server = detail::Entity;
+        
 
          struct Model
          {
@@ -353,7 +351,6 @@ namespace casual::configuration
 
          struct Model
          {
-            bool enabled = true;
             std::string log;
             std::vector< transaction::Resource> resources;
             std::vector< Mapping> mappings;
@@ -365,7 +362,6 @@ namespace casual::configuration
             friend auto operator <=> ( const Model&, const Model&) = default;
 
             CASUAL_CONST_CORRECT_SERIALIZE(
-               CASUAL_SERIALIZE( enabled);
                CASUAL_SERIALIZE( log);
                CASUAL_SERIALIZE( resources);
                CASUAL_SERIALIZE( mappings);
@@ -578,7 +574,7 @@ namespace casual::configuration
 
          struct Model
          {
-            bool enabled = true;
+            std::optional< bool> enabled;
             Inbound inbound;
             Outbound outbound;
 
@@ -876,7 +872,7 @@ namespace casual::configuration
 
          struct Model
          {
-            bool enabled = true;
+            std::optional< bool> enabled;
             std::vector< queue::Group> groups;
             Forward forward;
             Fanout fanout;
@@ -903,8 +899,12 @@ namespace casual::configuration
       {
          struct Model
          {
-            bool enabled = true;
+            std::optional< bool> enabled;
             std::string note;
+
+            friend Model set_union( Model lhs, Model rhs);
+            friend Model set_difference( Model lhs, Model rhs);
+            friend Model set_intersection( Model lhs, Model rhs);
 
             friend auto operator <=> ( const Model&, const Model&) = default;
 

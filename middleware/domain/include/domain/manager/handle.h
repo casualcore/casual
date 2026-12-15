@@ -21,20 +21,6 @@ namespace casual
    {
       using dispatch_type = decltype( common::message::dispatch::handler( common::communication::ipc::inbound::device()));   
 
-      namespace mandatory
-      {
-         namespace boot
-         {
-            namespace core
-            {
-               void prepare( State& state);
-            } // core
-
-            void prepare( State& state);
-         } // boot
-
-      } // mandatory
-
       void boot( State& state, common::strong::correlation::id correlation);
 
       std::vector< common::strong::correlation::id> shutdown( State& state);
