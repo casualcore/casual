@@ -10,7 +10,7 @@ echo "Building nginx on platform = $platform"
 echo $ngx_module_incs
 echo $ngx_module_libs
 
-if [[ "$platform" != "Darwin" ]]; then
+if [ "$platform" != "Darwin" ]; then
     ngx_module_libs="$ngx_module_libs \
         -Wl,-rpath-link=$CASUAL_MAKE_BUILD_ROOT/middleware/buffer/bin \
         -Wl,-rpath-link=$CASUAL_MAKE_BUILD_ROOT/middleware/xatmi/bin \
