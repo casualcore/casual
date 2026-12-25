@@ -10,7 +10,6 @@ ARG CASUAL_RELEASE=1
 
 # Copy repos from host
 COPY casual /home/casual/repo/casual
-COPY casual-thirdparty /home/casual/repo/casual-thirdparty
 
 RUN chown -R casual:casual /home/casual/
 
@@ -20,7 +19,6 @@ WORKDIR /home/casual/repo/casual
 # Environment variables used in build and test
 ENV WORKDIR=/home/casual/repo/casual
 ENV CASUAL_MAKE_BUILD_ROOT=/tmp/casual/build
-ENV CASUAL_THIRDPARTY=/home/casual/repo/casual-thirdparty
 ENV PYTHONPATH=$WORKDIR/make/src
 ENV PATH=$PATH:/home/casual/.local/bin
 ENV CASUAL_HOME=/opt/casual
@@ -37,6 +35,8 @@ SHELL ["/bin/bash", "-c", "source scl_source enable gcc-toolset-14 && bash -c \"
 
 # Install dependencies via conan
 RUN conan profile detect && \
+    conan export recipes/casual-thirdparty && \
+    conan export recipes/nginx && \
     conan install . --build=missing --output-folder=../casual-conan-dependencies --deployer=direct_deploy
 
 RUN echo "compiling" && casual-make --stat --quiet --no-colors compile && \
