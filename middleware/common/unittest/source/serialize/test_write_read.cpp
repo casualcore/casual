@@ -254,7 +254,7 @@ namespace casual
             holder::basic< holder::policy::relaxed::toml< std::string>>,
             holder::basic< holder::policy::relaxed::toml< platform::binary::type>>,
             holder::basic< holder::policy::relaxed::toml< std::stringstream>>,
-            // holder::basic< holder::policy::consumed::toml< std::string>>,
+            holder::basic< holder::policy::consumed::toml< std::string>>,
             holder::basic< holder::policy::yaml< std::string>>,
             holder::basic< holder::policy::yaml< platform::binary::type>>,
             holder::basic< holder::policy::yaml< std::stringstream>>,
