@@ -18,11 +18,18 @@ namespace casual
 {
    namespace domain::unittest
    {
+
       struct Manager 
       {
+         enum struct Mode
+         {
+            bare,
+            full,
+         };
+
          //! Create and manage a domain manager for unittesting
          //! @param configuration [0..*] YAML content configuration for the domain manager
-         Manager( std::vector< std::string_view> configuration);
+         Manager( std::vector< std::string_view> configuration, Mode mode = Mode::bare);
          ~Manager();
 
          Manager( Manager&&) noexcept;
@@ -52,6 +59,18 @@ namespace casual
       {
          return Manager{ common::algorithm::container::emplace::initialize< std::vector< std::string_view>>( std::forward< Cs>( configurations)...)};
       }
+
+      namespace full
+      {
+         //! Create and manage a domain manager in full mode for unittesting,
+         //!  _full mode_ is the opposite of _bare mode_ and will start the domain manager with as users 
+         //!  specified in the configuration.
+         template< typename... Cs>
+         [[nodiscard]] auto manager( Cs&&... configurations)
+         {
+            return Manager{ common::algorithm::container::emplace::initialize< std::vector< std::string_view>>( std::forward< Cs>( configurations)...), Manager::Mode::full};
+         }
+      } // full
 
    } // domain::unittest
 } // casual

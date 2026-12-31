@@ -65,6 +65,7 @@ namespace casual
                   "${CASUAL_MAKE_BUILD_ROOT}/middleware/transaction/bin:",
                   "${CASUAL_MAKE_BUILD_ROOT}/middleware/service/bin:",
                   "${CASUAL_MAKE_BUILD_ROOT}/middleware/gateway/bin:",
+                  "${CASUAL_MAKE_BUILD_ROOT}/middleware/file/bin:",
                   "${PATH}"
                ));
                

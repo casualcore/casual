@@ -28,11 +28,11 @@ namespace casual
       {
          namespace
          {
-            State configure( const std::string configuration)
+            State configure( std::string_view configuration)
             {
                auto file = common::unittest::file::temporary::content( ".yaml", configuration);
 
-               return transform::model( casual::configuration::model::load( { file}));
+               return transform::model( casual::configuration::model::load( { file}), transform::Mode::full);
             }
 
 

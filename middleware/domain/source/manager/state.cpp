@@ -128,7 +128,7 @@ namespace casual
                   void scale( auto& entity, platform::size::type count)
                   {
                      Trace trace{ "domain::manager::state::local::scale"};
-                     log::debug( "instances: ", entity.instances);
+                     log::debug( "entity: ", entity);
 
                      auto set_scale_keep = [ enabled = entity.enabled]( auto& instance)
                      {
@@ -489,6 +489,13 @@ namespace casual
          return range::front( algorithm::find_if( groups, [=]( const auto& g){
             return g.id == id;
          }));
+      }
+
+      strong::group::id State::group( std::string_view name) const
+      {
+         if( auto found = algorithm::find( groups, name))
+            return found->id;
+         return {};
       }
 
       namespace local

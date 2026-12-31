@@ -194,7 +194,7 @@ domain:
 
          {
             auto state = casual::domain::unittest::state();
-            EXPECT_TRUE( casual::domain::unittest::instances::count( state, "a", 4));
+            EXPECT_TRUE( casual::domain::unittest::instances::count( state, "a", 4)) << CASUAL_NAMED_VALUE( state.executables);
             EXPECT_TRUE( casual::domain::unittest::instances::has::state( state, "a", casual::domain::manager::admin::model::instance::State::disabled));
          }
       }

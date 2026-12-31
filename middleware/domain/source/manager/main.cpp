@@ -80,7 +80,10 @@ namespace casual
                const auto files = common::file::find( settings.configuration);
                log::line( log::category::information, "configuration files used: ", files);
 
-               auto state = transform::model( casual::configuration::model::load( files));
+               auto state = transform::model( 
+                  casual::configuration::model::load( files),
+                  settings.bare ? transform::Mode::bare : transform::Mode::full
+               );
 
 
                //! if we've got a parent, we make sure it gets events.
@@ -90,7 +93,6 @@ namespace casual
                   state.event.subscription( request);
                }
 
-               state.bare = settings.bare;
                state.singleton_file = common::domain::singleton::create();
 
                manager::task::event::dispatch( state, [&]()
@@ -117,14 +119,11 @@ namespace casual
                   common::environment::variable::name::ipc::domain::manager,
                   common::process::handle());
 
-               handle::mandatory::boot::core::prepare( state);
-
-               if( ! state.bare)
-                  handle::mandatory::boot::prepare( state);
-
                
                // begin the boot procedure...
                handle::boot( state, settings.parent.correlation);
+
+               
 
                return state;
             }

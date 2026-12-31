@@ -52,6 +52,7 @@ namespace casual
                void out( State& state, E& entity)
                {
                   Trace trace{ "domain::manager::handle::local::scale::out"};
+                  log::debug( "entity: ", entity);
 
                   auto spawnable = entity.spawnable();
 
@@ -151,99 +152,6 @@ namespace casual
             } // scale
          } // <unnamed>
       } // local
-
-
-      namespace mandatory
-      {
-         namespace boot
-         {
-            namespace core
-            {
-               void prepare( State& state)
-               {
-                  Trace trace{ "domain::manager::handle::mandatory::boot::core::prepare"};
-
-                  {
-                     auto server = state::Server::create();
-                     server.alias = "casual-domain-discovery";
-                     server.path = common::process::path().parent_path() / "casual-domain-discovery";
-                     server.scale( 1);
-                     server.memberships.push_back( state.group_id.core);
-                     server.note = "handles discovery from/to other domains";
-                     server.restart = true;
-
-                     state.servers.push_back( std::move( server));
-                  }
-
-                  log::debug( "state.servers: ", state.servers);
-
-               }
-            }
-
-            void prepare( State& state)
-            {
-               Trace trace{ "domain::manager::handle::mandatory::boot::prepare"};
-
-               auto deduce_path = []( auto name)
-               {
-                  auto path = common::process::path().parent_path() / name;
-
-                  if( std::filesystem::exists( path))
-                     return path;
-
-                  return std::filesystem::path{ name};
-               };
-
-               {
-                  auto manager = state::Server::create();
-                  manager.alias = "casual-service-manager";
-                  manager.path = deduce_path( "casual-service-manager");
-                  manager.scale( 1);
-                  manager.memberships.push_back( state.group_id.master);
-                  manager.note = "service lookup and management";
-                  manager.restart = true;
-
-                  state.servers.push_back( std::move( manager));
-               }
-
-               {
-                  auto tm = state::Server::create();
-                  tm.alias = "casual-transaction-manager";
-                  tm.path = deduce_path( "casual-transaction-manager");
-                  tm.scale( 1);
-                  tm.memberships.push_back( state.group_id.transaction);
-                  tm.note = "manage transaction in this domain";
-                  tm.restart = true;
-
-                  state.servers.push_back( std::move( tm));
-               }
-
-               {
-                  auto queue = state::Server::create();
-                  queue.alias = "casual-queue-manager";
-                  queue.path = deduce_path( "casual-queue-manager");
-                  queue.scale( 1);
-                  queue.memberships.push_back( state.group_id.queue);
-                  queue.note = "manage queues in this domain";
-                  queue.restart = true;
-
-                  state.servers.push_back( std::move( queue));
-               }
-
-               {
-                  auto gateway = state::Server::create();
-                  gateway.alias = "casual-gateway-manager";
-                  gateway.path = deduce_path( "casual-gateway-manager");
-                  gateway.scale( 1);
-                  gateway.memberships.push_back( state.group_id.gateway);
-                  gateway.note = "manage connections to and from other domains";
-                  gateway.restart = true;
-
-                  state.servers.push_back( std::move( gateway));
-               }
-            }
-         } // boot
-      } // mandatory
 
 
       void boot( State& state, common::strong::correlation::id correlation)

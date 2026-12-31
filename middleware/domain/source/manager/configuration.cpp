@@ -284,6 +284,44 @@ namespace casual
 
                std::vector< casual::task::Group> result;
 
+               auto update_manager = [ &state, &result]( auto name, auto& enabled)
+               {
+                  static auto create_action = []( auto& name, auto id)
+                  { 
+                     auto dependency = state::dependency::Group
+                     {
+                        .description = common::string::compose( "scale ", name),
+                        .servers = { id }
+                     };
+
+                     return [ dependency = std::move( dependency)]( State& state) -> state::dependency::Group
+                     {
+                        return dependency;
+                     };
+                  };
+
+                  const auto wanted_enabled = enabled.value_or( true);
+
+                  if( auto found = state.server( name))
+                  {
+                     if( found->enabled != wanted_enabled)
+                     {
+                        found->enabled = wanted_enabled;
+                        found->scale( found->enabled ? 1 : 0);
+
+                        log::debug( "scaling manager: ", *found);
+
+                        result.push_back( manager::task::create::scale::group( state, create_action( found->alias, found->id)));
+                     }
+                  }
+               };
+
+               // update disabled/enabled state of managers that can be disabled/enabled
+               update_manager( "casual-queue-manager", wanted.queue.enabled);
+               update_manager( "casual-file-manager", wanted.file.enabled);
+               update_manager( "casual-gateway-manager", wanted.gateway.enabled);
+
+               
                // handle the runtime configuration updates
                { 
                   auto stakeholders = algorithm::filter( state.configuration.stakeholders, state::configuration::stakeholder::runtime());
@@ -312,7 +350,9 @@ namespace casual
 
          return algorithm::accumulate( futures, casual::domain::manager::transform::model( state), []( auto model, auto& future)
          {
-            return set_union( model, std::move( future.get( communication::ipc::inbound::device()).model));
+            auto rhs = std::move( future.get( communication::ipc::inbound::device()).model);
+            common::log::debug( "REMOVE rhs: ", rhs);
+            return set_union( model, std::move( rhs));
          });
       }
 

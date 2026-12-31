@@ -431,6 +431,17 @@ domain:
 
 )");
             }
+
+            configuration::user::Model file()
+            {
+               return create::model< configuration::user::Model>( R"(
+domain:
+   file:
+      enabled: true
+      note: "transactional file handling enabled"
+)");
+            }
+
          } // domain
       } // user::part
 
@@ -443,7 +454,8 @@ domain:
             + configuration::model::transform( user::part::domain::service())
             + configuration::model::transform( user::part::domain::transaction())
             + configuration::model::transform( user::part::domain::queue())
-            + configuration::model::transform( user::part::domain::gateway());
+            + configuration::model::transform( user::part::domain::gateway())
+            + configuration::model::transform( user::part::domain::file());
       }
 
 
