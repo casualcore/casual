@@ -32,11 +32,6 @@ def caller():
 
 def paths():
     class Paths:
-        thirdparty = (
-            os.getenv("CASUAL_THIRDPARTY")
-            if os.getenv("CASUAL_THIRDPARTY")
-            else api.source_root() + "/../casual-thirdparty"
-        )
         conandependencies = (
             os.getenv("CASUAL_CONAN_DEPENDENCIES")
             if os.getenv("CASUAL_CONAN_DEPENDENCIES")
@@ -47,9 +42,9 @@ def paths():
         )
 
         class Include:
-            def __init__(self, conandependencies, thirdparty):
+            def __init__(self, conandependencies):
                 self.serialization = [
-                    thirdparty + "/rapidjson/include",
+                    conandependencies + "/casual-thirdparty/include",
                     conandependencies + "/yaml-cpp/include",
                     conandependencies + "/pugixml/include",
                     conandependencies + "/tomlplusplus/include",
@@ -57,7 +52,7 @@ def paths():
                 self.cppcodec = [conandependencies + "/cppcodec/include"]
                 self.gtest = [conandependencies + "/gtest/include"]
 
-        include = Include(conandependencies, thirdparty)
+        include = Include(conandependencies)
 
         class Library:
             def __init__(self, conandependencies):

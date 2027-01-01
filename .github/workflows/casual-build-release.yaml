@@ -49,13 +49,6 @@ jobs:
           path: 'casual'
           fetch-depth: 0
 
-      - name: check out casual-thirdparty 
-        uses: actions/checkout@v6
-        with:
-          repository: 'casualcore/casual-thirdparty'
-          ref: 1.9
-          path: 'casual-thirdparty'
- 
       - name: Build
         timeout-minutes: 15
         run: |

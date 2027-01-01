@@ -6,15 +6,30 @@ import subprocess
 import os
 
 def perform_build(dummy):
-   print( "building and installing nginx - source root: ", os.getenv("CASUAL_MAKE_SOURCE_ROOT"))
-   filename = os.path.join( os.getenv("CASUAL_MAKE_SOURCE_ROOT"), 'thirdparty/setup/install_nginx.py')
+   source_root = os.getenv("CASUAL_MAKE_SOURCE_ROOT")
+   print( "building and installing nginx - source root: ", source_root)
+   filename = os.path.join( source_root, 'recipes/nginx/conanfile.py')
    try:
-      out = subprocess.check_output(["python3", filename])
+      out = subprocess.check_output(["conan", 
+         "source", 
+         filename
+      ])
+      print(out.decode())
+
+      out = subprocess.check_output(["conan", 
+         "build", 
+         filename, 
+         "--build='*'",
+         f"--output-folder={source_root}/../casual-conan-dependencies",
+         "--deployer=direct_deploy",
+         "-v"
+      ])
+      print(out.decode())
+
    except subprocess.CalledProcessError as e:
       print(e)
       raise
 
-   print(out.decode())
 
 # main - register function
 model.register( 'nginx').execute(True).serial(True).add_recipe( Recipe( perform_build, None)).\

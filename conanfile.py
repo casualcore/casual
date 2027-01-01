@@ -1,14 +1,10 @@
-import os
-import shutil
 
-import subprocess
-from pathlib import Path
 
 from conan import ConanFile
-from conan.tools.layout import basic_layout
 
 class CasualConan(ConanFile):
     name = "casual"
+    version = "1.9"
     settings = "os", "compiler", "build_type", "arch"
 
     # Stäng av automatiska miljöfiler
@@ -21,4 +17,7 @@ class CasualConan(ConanFile):
         self.requires("gtest/1.16.0")
         self.requires("cppcodec/0.2")
         self.requires("tomlplusplus/3.4.0")
+        self.requires("casual-thirdparty/1.9")
+
+
 

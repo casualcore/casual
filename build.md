@@ -26,7 +26,6 @@ the examples correspond exactly to your setup.
 
 ```bash
 $ git clone https://github.com/casualcore/casual.git
-$ git clone https://github.com/casualcore/casual-thirdparty.git
 ```
 
 ## casual-make
@@ -65,20 +64,17 @@ $ source casual.env
 ```bash
 $ cd $HOME/git/casual
 $ conan profile detect # if never used conan before
-$ conan install . --output-folder=../casual-conan-dependencies --deployer=direct_deploy
-...
-```
-If that fails use this command to build dependencies from source
-```bash
+$ conan export recipes/casual-thirdparty # export local recipes
+$ conan export recipes/nginx             # export local recipes
 $ conan install . --build=missing --output-folder=../casual-conan-dependencies --deployer=direct_deploy
 ...
 ```
 
-## build casual
+## build casual and nginx
      
 ```bash
 $ cd $HOME/git/casual
-$ casual-make compile && casual-make link
+$ casual-make compile && casual-make link && casual-make nginx
 ```
 
 ## test casual
